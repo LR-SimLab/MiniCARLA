@@ -1,5 +1,9 @@
 # External inputs
 
+For the current branch see [real Gym setup and verification](gym_setup.md).
+The comparison table below describes the original tag. The current branch
+adds Win64 build targets and a single-route extraction workflow.
+
 The self-contained [quick start](../README.md) does not access GitHub,
 CARLA or Epic services at runtime. These notes describe optional integrations.
 Use local copies you are authorized to access and retain their original terms.

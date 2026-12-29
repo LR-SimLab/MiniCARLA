@@ -10,27 +10,35 @@
 <p align="center">
   <a href="docs/README.zh-CN.md">中文说明</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#simulation-speed">Performance</a> ·
   <a href="#gymnasium">Gymnasium</a> ·
   <a href="docs/bev_input.md#channel-order">88 channels</a> ·
   <a href="docs/external_inputs.md">External inputs</a> ·
   <a href="LICENSE">Apache 2.0</a>
 </p>
 
-MiniCARLA turns road geometry and simulator state into a semantic bird’s-eye view (BEV).
-Your planner can observe the route, traffic lights and nearby actors without running camera perception at every step.
+MiniCARLA gives a driving policy a semantic bird’s-eye view (BEV) directly from map geometry and simulator state. The policy can react to the car ahead without rendering camera images or running a perception model.
 
-**v0.1.0** includes a standalone encoder and offline example. Closed-loop driving also needs
-[native modules and prepared assets](docs/external_inputs.md) beyond the CARLA and Unreal Engine downloads.
+[![CARLA Town01 route 24721, original frame 42. The lead car's brake lights, ego vehicle and other traffic appear in an 88-channel BEV.](docs/overview.svg)](docs/channels.svg)
+
+On **Bench2Drive route 24721**, the lead car’s brake lights come on in frame 42. The middle view combines the road, route, vehicles and recent motion from that CARLA frame. **42 of 88 channels** have nonzero pixels. The dots on the right mark empty planes. [Open the labeled 88-channel atlas](docs/channels.svg) · [Channel definitions](docs/bev_input.md#channel-order)
+
+## Simulation speed
+
+| MiniCARLA workload | Before → after (total steps/s) | Throughput gain | Simulated seconds per real second, per world |
+| --- | ---: | ---: | ---: |
+| 1 world · 44 routes · C++ optimization | 138.16 → 149.05 | +7.89% | 6.91 → **7.45** |
+| 24 workers · 24 worlds · sync → async | 2,380 → 3,610 | +51.70% | 4.96 → **7.52** |
+| 24 workers · 96 worlds · sync → async | 3,669 → 5,046 | +37.54% | 1.91 → **2.63** |
+
+The single-world run saved **29.42 seconds** over 55,602 steps. All runs used 88 channels and 50 ms simulation steps. The first row includes rule-based decisions. Parallel runs used fixed controls on route 24721. These are historical MiniCARLA measurements on a shared RTX 4090 server. The original CARLA capture has no matching wall-clock baseline. [Measurement details](docs/gym_setup.md#measurements)
+
+**Choose a starting point.** The CPU example below works from a clean checkout. With the official map files, [rebuild Town01 without a previous MiniCARLA installation](docs/gym_setup.md#map-extraction-without-minicarla). The [real Gymnasium world](docs/gym_setup.md) needs measured vehicle data, collision geometry and a compatible runtime. The setup tools are on `main`. The `v0.1.0` tag predates them.
 
 ## Quick start
 
 The [example](examples/offline_bev.py) follows a lead car approaching a red light.
 A pedestrian crosses ahead. The 21 scripted snapshots span one second at 20 Hz.
-
-![Frame 20, from left to right — road layout, planned route and red light, actors and history, then the combined BEV.](docs/overview.svg)
-
-The four panels show the same crop at tick 20. The blue ego car follows the yellow vehicle.
-The pink pedestrian is crossing just beyond the red stop line.
 
 Use 64-bit Python 3.11+ with its development headers and a C++17 compiler.
 The CPU example needs no GPU, simulator, camera or policy weights.
@@ -98,7 +106,7 @@ with gym.make("MiniCARLA-Replay-v0") as env:
 ```
 
 - **Replay** prints `20 (88, 128, 128) False True`. Actions are recorded in `info["requested_action"]`. They cannot change the scripted trajectory. The clip ends after 20 steps.
-- **Closed loop** requires the [native runtime and route assets](docs/external_inputs.md). Run `python -m examples.gym_bev --route 24721` or replace the call above with `gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20)`. PhysX advances the vehicle and `info["control"]` reports the applied action. A collision or route completion terminates the episode. A time limit truncates it.
+- **Closed loop** requires the [native runtime and route assets](docs/gym_setup.md). Run `python -m examples.gym_bev --route 24721` or replace the call above with `gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20)`. PhysX advances the vehicle and `info["control"]` reports the applied action. A collision or route completion terminates the episode. A time limit truncates it.
 
 ## Ask a question of the map
 

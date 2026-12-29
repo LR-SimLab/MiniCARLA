@@ -4,6 +4,7 @@ Run .venv/Scripts/python.exe -B tools/decision_maps.py --out data/decision-maps
 Use --ids 24721 4104 for a subset. catalog/audit.csv describes the requested run.
 """
 import argparse
+from contextlib import contextmanager
 import csv
 import gc
 import hashlib
@@ -166,6 +167,29 @@ def _catalog(folder,rows,requested):
     _commit(folder/"index.json",json.dumps(summary,indent=2,allow_nan=False).encode())
 
 
+@contextmanager
+def _reader():
+    """Run the same PhysX reader against a prepared runtime on Windows or Wine."""
+    from carla_lite import decision_static as meshes
+    reader, sdk = meshes._READER, meshes._SDK
+    prepared = PROJECT / "build-physx-decision/Release"
+    if not sdk.is_dir() and (prepared / "PhysX3_x64.dll").is_file():
+        meshes._SDK = prepared
+    try:
+        if sys.platform == "linux" and os.environ.get("WINELOADER"):
+            with tempfile.TemporaryDirectory(dir=PROJECT / "build-cooked") as folder:
+                launcher = Path(folder) / "run-reader"
+                launcher.write_text('#!/bin/sh\nexec "$WINELOADER" "$MINICARLA_READER"\n', encoding="ascii")
+                launcher.chmod(0o700)
+                os.environ["MINICARLA_READER"] = str(reader)
+                meshes._READER = launcher
+                yield
+        else:
+            yield
+    finally:
+        meshes._READER, meshes._SDK = reader, sdk
+
+
 def _worker(args):
     from carla_lite.b2d_map_assets import coverage
     from carla_lite import decision_cache as cache
@@ -208,7 +232,8 @@ def main():
         if sys.stdin.readline().strip()!="go":
             raise RuntimeError("Missing job limits")
         sys.path.insert(0,str(PROJECT/"python"))
-        _worker(args)
+        with _reader():
+            _worker(args)
         return
     _pin()
     args.out.mkdir(parents=True,exist_ok=True)

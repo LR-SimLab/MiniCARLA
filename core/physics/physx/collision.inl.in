@@ -1,0 +1,61 @@
+// Injected only in the private mini target. A single rigid body per actor.
+// The stock filter and PhysX solver are upstream of this read-only observer.
+struct MiniCollisionSensor {
+    using AActor = const PxActor;
+    using int32 = int;
+    using uint64_t = unsigned long long;
+    struct Impact {
+        PxVec3 TotalNormalImpulse{0.f};
+        PxVec3 TotalFrictionImpulse{0.f};
+    };
+    struct Hit { float row[10]; };
+    struct PairInfo { PxU32 side,index,count; };
+    std::vector<Hit> hits;
+    std::vector<PairInfo> dispatch;
+    std::vector<std::tuple<uint64_t,AActor*,AActor*>> CollisionRegistry;
+    uint64_t frame=0;
+    void begin() {
+        ++frame;
+        hits.clear();
+        dispatch.clear();
+        CollisionRegistry.clear();
+    }
+    void emit(AActor* Actor,AActor* OtherActor,PxVec3 NormalImpulse,
+              int step,PxFilterData other,int points,PairInfo source) {
+        @FILTER@
+        @SCALE@
+        @STORE@
+        dispatch.push_back(source);
+        hits.push_back({{float(step),float(other.word0),float(other.word1),float(other.word2),
+                         NormalImpulse.x,NormalImpulse.y,NormalImpulse.z,NormalImpulse.magnitude(),
+                         float(points),float(frame%16777216)}});
+    }
+    void observe(const PxContactPairHeader& PairHeader,const PxContactPair* pairs,PxU32 count,
+                 int side,int step) {
+        @REMOVED@ return;
+        if(PairHeader.actors[0]==PairHeader.actors[1]) return;
+        auto P2UVector=[](PxVec3 v) { return v; }; // native UE frame, cm
+        for(PxU32 i=0;i<count;++i) {
+            const auto* Pair=&pairs[i];
+            @PAIR_OK@ {
+                const auto* Shape0=Pair->shapes[0];
+                const auto* Shape1=Pair->shapes[1];
+                @NOTIFY@
+                if(!(side?bBody1Notify:bBody0Notify)) continue;
+                Impact data;
+                auto* ImpactInfo=&data;
+                int points=0;
+                @SUM@
+                    ++points;
+                }
+                @CUTOFF@ continue;
+                // PhysUtils.cpp:184-197 SwapContactOrders flips the contact
+                // normal and exchanges materials. Both Hit delegates receive
+                // the same TotalNormalImpulse, in the SDK pair orientation.
+                emit(PairHeader.actors[side],PairHeader.actors[1-side],
+                     ImpactInfo->TotalNormalImpulse,step,shapeTag(Pair->shapes[1-side]),
+                     points,{PxU32(side),i,count});
+            }
+        }
+    }
+};

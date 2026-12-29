@@ -1,5 +1,7 @@
 .sources/
 .venv/
+.venv-gym/
+/docs/b2d_semantics/
 .tools/
 .mapenv/
 .cache/

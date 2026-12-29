@@ -28,6 +28,8 @@
 /Engine/Source/Runtime/Engine/Private/PhysicsEngine/PhysAnim.cpp
 /Engine/Source/Runtime/Engine/Private/TimerManager.cpp
 /Engine/Source/Runtime/Engine/Private/LevelTick.cpp
+/Engine/Source/Runtime/Engine/Private/LevelActor.cpp
+/Engine/Source/Runtime/Engine/Private/Collision/PhysicsFiltering.cpp
 /Engine/Source/Runtime/Engine/Public/TimerManager.h
 /Engine/Source/Runtime/Engine/Private/Components/ActorComponent.cpp
 /Engine/Source/Runtime/Engine/Classes/PhysicsEngine/BodyInstance.h
