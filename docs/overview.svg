@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="410" viewBox="0 0 1280 410" role="img" aria-labelledby="title desc">
+  <title id="title">MiniCARLA · Decision research</title>
+  <desc id="desc">Detail of frame 20 from the offline example. The ego car follows another vehicle approaching a red light and a pedestrian crossing. Forward is up. Each drawn mask comes from the 88-channel BEV.</desc>
+  <defs>
+    <pattern id="grid" width="35" height="35" patternUnits="userSpaceOnUse" x="14" y="21">
+      <path d="M0 35V0H35" stroke="#26445b" fill="none" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#0a1726"/><stop offset="1" stop-color="#10263a"/>
+    </linearGradient>
+    <linearGradient id="fade"><stop stop-color="#0a1726"/><stop offset="1" stop-color="#0a1726" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1280" height="410" fill="url(#base)"/>
+  <rect x="510" width="770" height="410" fill="url(#grid)"/>
+  <rect x="510" width="180" height="410" fill="url(#fade)"/>
+  <g font-family="DejaVu Sans,Arial,sans-serif">
+    <g transform="translate(54 47)">
+      <path d="M0 18 8 0H15L7 18ZM12 18 20 0H27L19 18ZM24 18 32 0H39L31 18Z" fill="#58dfc5"/>
+      <text x="53" y="16" font-size="18" font-weight="bold" letter-spacing="2" fill="#b2c9dc">LR-SimLab</text>
+      <path d="M197 0V19" stroke="#436074"/>
+      <text x="218" y="16" font-size="16" letter-spacing="1.8" fill="#6bdfcb">RESEARCH PREVIEW</text>
+    </g>
+    <text x="47" y="177" font-size="86" font-weight="bold" letter-spacing="-4" fill="#f1f7ff">Mini<tspan fill="#5de3cb">CARLA</tspan></text>
+    <text x="53" y="230" fill="#c9daea" font-size="26">Bird’s-eye views for driving decisions</text>
+    <path d="M54 273H570" stroke="#29475f"/>
+    <g font-size="29" font-weight="bold" fill="#eff8ff">
+      <text x="52" y="328">88</text><text x="224" y="328">128 × 128</text><text x="458" y="328">0.5 m</text>
+    </g>
+    <g font-size="16" fill="#9cb7ce">
+      <text x="54" y="358">BEV channels</text><text x="226" y="358">Pixels per plane</text><text x="460" y="358">Per pixel</text>
+    </g>
+    <!-- Nonzero masks cropped from rows 21 to 79 of the offline example, tick 20. -->
+    <g fill="#34485e"><title>sidewalk</title><rect x="854" y="0" width="28" height="413"/><rect x="994" y="0" width="28" height="413"/></g>
+    <g fill="#1f3548"><title>drivable</title><rect x="882" y="0" width="112" height="413"/></g>
+    <g fill="#0b726f"><title>route</title><rect x="938" y="0" width="56" height="301"/></g>
+    <g fill="#b6c7d2"><title>marking</title><rect x="931" y="7" width="14" height="42"/><rect x="931" y="91" width="14" height="42"/><rect x="931" y="175" width="14" height="42"/><rect x="931" y="259" width="14" height="42"/><rect x="931" y="343" width="14" height="42"/></g>
+    <g fill="#7493a9"><title>crosswalk</title><rect x="882" y="42" width="112" height="42"/></g>
+    <g fill="#245c94"><title>ego_history</title><rect x="952" y="294" width="28" height="98"/><rect x="959" y="392" width="14" height="7"/></g>
+    <g fill="#aa7243"><title>actor_history</title><rect x="966" y="56" width="35" height="14"/><rect x="959" y="140" width="14" height="42"/></g>
+    <g fill="#ff6668"><title>red</title><rect x="938" y="98" width="56" height="14"/></g>
+    <g fill="#ffc163"><title>vehicle</title><rect x="952" y="119" width="28" height="56"/></g>
+    <g fill="#fa8acd"><title>pedestrian</title><rect x="966" y="56" width="14" height="14"/></g>
+    <g fill="#6dddff"><title>ego</title><rect x="952" y="273" width="28" height="56"/></g>
+    <g font-size="18" font-weight="bold">
+    <g fill="#bed3e7"><path d="M890 65 L850 65 L828 56" stroke="#bed3e7" fill="none" stroke-width="1.4"/><circle cx="890" cy="65" r="3.2"/><text x="812" y="62" text-anchor="end">Crosswalk</text></g>
+    <g fill="#fa8acd"><path d="M973 63 L1027 63 L1049 54" stroke="#fa8acd" fill="none" stroke-width="1.4"/><circle cx="973" cy="63" r="3.2"/><text x="1065" y="60" text-anchor="start">Pedestrian</text></g>
+    <g fill="#ff6668"><path d="M989 105 L1027 105 L1049 104" stroke="#ff6668" fill="none" stroke-width="1.4"/><circle cx="989" cy="105" r="3.2"/><text x="1065" y="110" text-anchor="start">Red light</text></g>
+    <g fill="#ffc163"><path d="M966 145 L1027 145 L1049 160" stroke="#ffc163" fill="none" stroke-width="1.4"/><circle cx="966" cy="145" r="3.2"/><text x="1065" y="166" text-anchor="start">Lead car</text></g>
+    <g fill="#5fe1cd"><path d="M952 219 L850 219 L828 219" stroke="#5fe1cd" fill="none" stroke-width="1.4"/><circle cx="952" cy="219" r="3.2"/><text x="812" y="225" text-anchor="end">Route</text></g>
+    <g fill="#6dddff"><path d="M966 300 L1027 300 L1049 286" stroke="#6dddff" fill="none" stroke-width="1.4"/><circle cx="966" cy="300" r="3.2"/><text x="1065" y="292" text-anchor="start">Ego car</text></g>
+    <g fill="#84bff6"><path d="M957 362 L850 362 L828 354" stroke="#84bff6" fill="none" stroke-width="1.4"/><circle cx="957" cy="362" r="3.2"/><text x="812" y="360" text-anchor="end">1 s history</text></g>
+    </g>
+    <g fill="#9ab4c9" font-size="15" font-family="DejaVu Sans Mono,monospace">
+      <path d="M1065 356V362H1135V356" fill="none" stroke="#9ab4c9" stroke-width="2"/>
+      <text x="1150" y="366">5 m</text>
+      <path d="M714 282V242M707 251L714 241 721 251" fill="none" stroke="#9ab4c9" stroke-width="2"/>
+      <text x="732" y="269">FWD</text>
+    </g>
+  </g>
+</svg>

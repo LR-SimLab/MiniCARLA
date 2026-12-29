@@ -11,6 +11,25 @@ Use local copies you are authorized to access and retain their original terms.
 | Vehicle and map inputs | Locally generated vehicle catalog, dimensions, map cache, weather manifest and scenario inputs. The loader validates pinned digests. An arbitrary map with the same route ID is insufficient |
 | Serverless physics | Compatible native modules plus derived geometry and scene configuration. These are separate from the observation extension |
 
+## Why the closed-loop example needs more files
+
+Both `make_mini` and the live decision bridge initialize the observation encoder first.
+The default vehicle box comes from [the fleet catalog](../python/carla_lite/fleet_models.py).
+In a clean checkout, `examples/mini_decision.py` stops at `data/fleet-vehicles/runtime.json`.
+This file holds per-model measurements and links to chassis geometry. It is separate
+from a binary build manifest. Copying a DLL or creating an empty JSON file will not supply it.
+
+| Stage | What v0.1.0 can do | Still required for a full run |
+| --- | --- | --- |
+| Native code | Build the [BEV extension](../CMakeLists.txt) and check selected UE dependencies | Physics, collision, Traffic Manager, traffic light and road build targets |
+| Fleet | Load and check the vehicle catalog | Original vehicle measurements paired with matching collision hulls |
+| Maps | [Bake decision caches](../tools/decision_maps.py) from prepared inputs | Road samples, cooked collision geometry, signals and route assets |
+| Scenarios | Bind local upstream behavior definitions | Matching scenario sources, bindings, route metadata and caches |
+| Stock comparison | [Load an evaluation plan](../tools/decision_live_worker.py) | The [plan builder](../tools/b2d_stock_plan.py) reads prior route statistics from `logs/fleet/routes-1200.csv` |
+
+The [offline example](../examples/offline_bev.py) supplies a synthetic box and map
+explicitly. This is sufficient for observation research without starting physics.
+
 ## Optional UE dependency check
 
 The original Win64 setup uses a pinned CARLA fork of UE 4.26. Check your

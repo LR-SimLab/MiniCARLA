@@ -1,96 +1,121 @@
-# MiniCARLA
+<p align="center">
+  <img src="docs/overview.svg" width="100%" alt="MiniCARLA · A lead car approaches a red light and a pedestrian crossing. Detail of the synthetic bird's-eye view at frame 20.">
+</p>
 
-**Decision research from simulator state · v0.1.0 research preview**
+<p align="center">
+  <a href="docs/README.zh-CN.md">中文说明</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/bev_input.md#channel-order">88 channels</a> ·
+  <a href="docs/external_inputs.md">External inputs</a> ·
+  <a href="LICENSE">Apache 2.0</a>
+</p>
 
-MiniCARLA turns a road map and a sequence of world states into ego-centric
-bird's-eye views (BEV). A planner can observe traffic, right of way and route
-progress without running a camera or perception network at each step.
+**MiniCARLA** turns road geometry and simulator state into a bird’s-eye view (BEV) for driving decisions.
+Feed your planner the route, traffic lights and nearby actors without running camera perception on every tick.
 
-MiniCARLA 从地图和逐帧世界状态直接生成决策输入。这个版本可以独立运行语义编码器，
-也提供对接 CARLA 0.9.15、Bench2Drive 和本地物理运行时的接口源码。
-完整车辆仿真需要另行准备原版依赖、资产和本地物理模块。
+> **v0.1.0 · Research preview**
+>
+> You can build the encoder and run the offline example from this repository alone.
+> Full vehicle simulation needs a separate native runtime and prepared assets.
+> Downloading CARLA and Unreal Engine alone will not produce them.
 
-## Run the offline example
+## Quick start
 
-Use Python 3.11 or newer with development headers, a C++17 compiler and a
-64-bit environment. On Linux, install the development package matching your
-Python version. On Windows, run the build from an x64 Visual Studio tools shell.
-No car simulator, GPU, model weights or downloaded map is needed for this example.
+The [example](examples/offline_bev.py) follows a lead car approaching a red light.
+A pedestrian crosses ahead. The 21 scripted snapshots span one second at 20 Hz.
+The illustration above shows a crop of the final observation.
 
-```sh
-python -m venv .venv
+Use 64-bit Python 3.11+ with its development headers and a C++17 compiler.
+The CPU example needs no GPU, simulator, camera or policy weights.
+
+**Linux** · Run from the repository root.
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python tools/decision_build_encoder.py
 export PYTHONPATH=python:tools
 python examples/offline_bev.py --png offline_bev.png --npy offline_bev.npy
-python -m pytest -q
 ```
 
-In PowerShell, activate with `.\.venv\Scripts\Activate.ps1` and use
-`$env:PYTHONPATH = "python;tools"` in place of the two shell-specific commands.
+<details>
+<summary><b>Windows</b> · PowerShell with Visual Studio x64 build tools and Python 3.12</summary>
 
-The [example](examples/offline_bev.py) supplies a straight road, a lead
-vehicle, a pedestrian and a red light. It feeds 21 scripted snapshots through
-the same C++ rasterizer used for decision observations. Open the PNG for a
-composite preview. The NPY file contains every channel at the final tick as
-`uint8[88,128,128]`. Motion in this example is scripted.
+```powershell
+py -3.12 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py tools/decision_build_encoder.py
+$env:PYTHONPATH = "python;tools"
+& $py examples/offline_bev.py --png offline_bev.png --npy offline_bev.npy
+```
 
-## What you can build
+Use `& $py` for subsequent Python commands in this shell.
 
-| Path | Included in this release | Additional requirements |
-| --- | --- | --- |
-| Offline observations | C++ and Python encoder, synthetic scene, ordered channel subsets, history, vector inputs | CPU quick start above |
-| GPU observations | CUDA kernels, PyTorch stream support and CUDA-to-NumPy adapter | Compatible NVIDIA driver and NVRTC, plus PyTorch for GPU tensors |
-| Live CARLA | [Frame reader](python/carla_lite/decision_live_snapshot.py), [worker](tools/decision_live_worker.py) and [decision API](python/carla_lite/decision_live.py) | Dedicated CARLA world, matching Python client, local map and vehicle inputs. Bench2Drive additionally requires its code and route plan |
-| Parallel simulation | [Worker pool](python/carla_lite/decision_pool.py), [asynchronous scheduling](python/carla_lite/decision_async.py), scenario and physics adapters | Separately provisioned native runtime, vehicle catalog, cooked geometry and route caches |
+</details>
 
-The public CMake target builds the observation extension only. The full
-serverless PhysX runtime and tools to reproduce every private asset are
-outside this preview. The included `make_decision` and `mini_decision.py`
-integration paths need those external inputs. The offline demo is the
-self-contained entry point. No performance or full-route equivalence claim
-is implied by the encoder tests.
+| Output | What to inspect |
+| --- | --- |
+| `offline_bev.png` | A composite of selected masks. The ego car is cyan, the lead car amber and the pedestrian pink. |
+| `offline_bev.npy` | All 88 planes as `uint8[88, 128, 128]`. Forward points up. Each pixel spans 0.5 m in this example. |
 
-## Choose your observation
+## Ask a question of the map
 
-The [input guide](docs/bev_input.md) lists the 88 channels, geometry layout,
-units and frame contract. The same input buffers support an arbitrary ordered
-subset. The following example runs after the build with the repository root
-on Python's import path.
+**Does a red stop line overlap the planned route?** Request `route_red` with four other planes.
+Run this from the same directory and environment. The output keeps your requested order.
 
 ```python
 from carla_lite.decision import DecisionEncoder
 from examples.offline_bev import snapshot, straight_road
 
 encoder = DecisionEncoder(
-    ["demo"], size=128, cell=0.5, capacity=3,
+    ["demo"], capacity=3, size=128, cell=0.5,
     channels=["route", "vehicle", "pedestrian", "route_red", "ego_1000ms"],
     map_provider=straight_road,
     ego_box={"location": (0, 0, 0.75), "extent": (2, 1, 0.75)},
 )
-for i in range(21):
-    obs = encoder.encode(snapshot(i))
-print(obs["bev"].shape)  # (1, 5, 128, 128)
+for tick in range(21):
+    obs = encoder.encode(snapshot(tick))
+
+bev = obs["bev"].copy()
+assert bev.shape == (1, 5, 128, 128)
+assert bev[0, 3].any()
 ```
 
-Copy outputs you want to retain across calls. The encoder reuses its buffers.
-Historical planes assume a 20 Hz clock. Missing weather is marked invalid.
+The result describes the current scene. Your planner decides when to brake.
+Use `channels=88` for the full layout or pass a list of names or IDs.
+See the [22-channel example](docs/bev_input.md#select-channels) and [snapshot contract](docs/bev_input.md).
+Copy arrays you need to keep because the encoder reuses its buffers.
 
-## Integrations and testing
+## Where the world comes from
 
-* A running CARLA world can supply a completed tick to `collect_frame`.
-  This function reads actor state. Packing a compatible observation also
-  requires episode bookkeeping, stable IDs, signal references and map data.
-* For optional tests set `CARLA_LITE_TEST_CUDA=1` for CUDA tensors and
-  `CARLA_LITE_TEST_HOST_CUDA=1` for GPU-to-NumPy. The three route 24721
-  tests require locally prepared original assets. The other tests cover
-  synthetic data and adapter contracts, including a mock CARLA world.
-* See [external inputs](docs/external_inputs.md) before using any optional
-  source or asset tools. Never commit generated engine code or project data.
+| Entry point | Who advances time? | Requirements |
+| --- | --- | --- |
+| [Offline encoder](python/carla_lite/decision.py) | Your code supplies each frame. | Built `_decision` extension and synthetic or user-supplied map and snapshots. |
+| [CARLA frame reader](python/carla_lite/decision_live_snapshot.py) | An existing CARLA client owns the clock. | A live world, hero actor, completed snapshot and actor and signal mappings. |
+| [CARLA decision bridge](python/carla_lite/decision_live.py) | A dedicated CARLA 0.9.15 server runs the scenario. | Matching Python client, Bench2Drive sources, route plan and prepared map and fleet inputs. |
+| [Mini environment](examples/mini_decision.py) | Workers advance local physics worlds. | A separate PhysX, traffic and road runtime plus vehicle, collision and route assets. |
 
-## License
+[Build scope and dependencies →](docs/external_inputs.md)
 
-Original project contributions are released under [Apache-2.0](LICENSE).
-See [NOTICE](NOTICE) for attribution and third-party scope. MiniCARLA is an
-independent research project.
+## Validation
+
+Run `python -m pytest -q` after building the extension. GPU checks are opt-in.
+The [channel tests](tests/test_decision_channels.py) compare ordered subsets with the corresponding full observation.
+The [offline tests](tests/test_offline_bev.py) also exercise history, resets and invalid map inputs.
+
+<details>
+<summary>GPU checks and original route assets</summary>
+
+Set `CARLA_LITE_TEST_CUDA=1` for PyTorch tensors or `CARLA_LITE_TEST_HOST_CUDA=1`
+for CUDA-to-NumPy. Both need compatible NVIDIA drivers and NVRTC.
+Three additional tests use separately prepared route 24721 data.
+They compare encoders on a real map. They do not drive a vehicle or measure collision agreement.
+
+</details>
+
+---
+
+Original contributions are covered by [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for third-party terms.
+MiniCARLA is an independent research project.
