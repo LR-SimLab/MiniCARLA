@@ -10,6 +10,7 @@
 <p align="center">
   <a href="docs/README.zh-CN.md">中文说明</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#gymnasium">Gymnasium</a> ·
   <a href="docs/bev_input.md#channel-order">88 channels</a> ·
   <a href="docs/external_inputs.md">External inputs</a> ·
   <a href="LICENSE">Apache 2.0</a>
@@ -65,6 +66,39 @@ Use `& $py` for subsequent Python commands in this shell.
 | --- | --- |
 | `offline_bev.png` | A composite of selected masks. The ego car is cyan, the lead car amber and the pedestrian pink. |
 | `offline_bev.npy` | All 88 planes as `uint8[88, 128, 128]`. Forward points up. Each pixel spans 0.5 m in this example. |
+
+## Gymnasium
+
+After [Quick start](#quick-start), run this from the repository root in the same environment.
+
+```bash
+python -m pip install "gymnasium>=1,<2"
+python -m examples.gym_bev
+```
+
+The [example](examples/gym_bev.py) reads a single `uint8[88, 128, 128]` BEV and requests braking
+when a red stop line overlaps the route. Actions are `[steer, throttle, brake]` with ranges
+`[-1, 1]`, `[0, 1]` and `[0, 1]`. The adapter leaves reward at `0.0` for you to define.
+
+```python
+import gymnasium as gym
+import numpy as np
+import examples.gym_bev  # Registers both environments
+from carla_lite.decision import CHANNELS
+
+red = CHANNELS.index("route_red")
+with gym.make("MiniCARLA-Replay-v0") as env:
+    obs, info = env.reset(seed=0)
+    while True:
+        action = [0, 0, 1] if obs[red].any() else [0, 0.25, 0]
+        obs, reward, terminated, truncated, info = env.step(np.array(action, np.float32))
+        if terminated or truncated:
+            print(info["frame"], obs.shape, terminated, truncated)
+            break
+```
+
+- **Replay** prints `20 (88, 128, 128) False True`. Actions are recorded in `info["requested_action"]`. They cannot change the scripted trajectory. The clip ends after 20 steps.
+- **Closed loop** requires the [native runtime and route assets](docs/external_inputs.md). Run `python -m examples.gym_bev --route 24721` or replace the call above with `gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20)`. PhysX advances the vehicle and `info["control"]` reports the applied action. A collision or route completion terminates the episode. A time limit truncates it.
 
 ## Ask a question of the map
 

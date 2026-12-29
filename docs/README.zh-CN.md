@@ -10,6 +10,7 @@
 <p align="center">
   <a href="../README.md">English</a> ·
   <a href="#运行示例">运行示例</a> ·
+  <a href="#gymnasium">Gymnasium</a> ·
   <a href="bev_input.md#channel-order">88 通道索引</a> ·
   <a href="external_inputs.md">外部依赖</a> ·
   <a href="../LICENSE">Apache 2.0</a>
@@ -65,6 +66,38 @@ $env:PYTHONPATH = "python;tools"
 | --- | --- |
 | `offline_bev.png` | 部分通道的合成预览。青色表示自车，橙色表示前车，粉色表示行人。 |
 | `offline_bev.npy` | 全部 88 个通道。数组为 `uint8[88, 128, 128]`，车头朝上，本例分辨率为 0.5 米/像素。 |
+
+## Gymnasium
+
+完成上面的离线示例后，在同一个 Python 环境中从仓库根目录运行。
+
+```bash
+python -m pip install "gymnasium>=1,<2"
+python -m examples.gym_bev
+```
+
+[示例](../examples/gym_bev.py)每步读取单车的 `uint8[88, 128, 128]` 语义鸟瞰图。红灯停止线与路线相交时请求制动，否则给 25% 油门。
+动作按 `[转向, 油门, 制动]` 排列，范围依次为 `[-1, 1]`、`[0, 1]`、`[0, 1]`。奖励暂设为 `0.0`，由研究者按任务定义。
+
+```python
+import gymnasium as gym
+import numpy as np
+import examples.gym_bev  # 注册回放和闭环两个环境
+from carla_lite.decision import CHANNELS
+
+red = CHANNELS.index("route_red")
+with gym.make("MiniCARLA-Replay-v0") as env:
+    obs, info = env.reset(seed=0)
+    while True:
+        action = [0, 0, 1] if obs[red].any() else [0, 0.25, 0]
+        obs, reward, terminated, truncated, info = env.step(np.array(action, np.float32))
+        if terminated or truncated:
+            print(info["frame"], obs.shape, terminated, truncated)
+            break
+```
+
+- **离线回放**输出 `20 (88, 128, 128) False True`。动作记录在 `info["requested_action"]` 中，轨迹由脚本决定，回放在第 20 步截断。
+- **PhysX 闭环**需要先准备[原生模块和路线资产](external_inputs.md)。运行 `python -m examples.gym_bev --route 24721`，或将上面的创建调用改为 `gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20)`。动作会控制车辆，`info["control"]` 返回实际控制量。首碰或到达终点时终止，达到时间上限时截断。
 
 ## 判断红灯停止线是否与路线相交
 

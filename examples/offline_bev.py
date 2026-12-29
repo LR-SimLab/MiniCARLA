@@ -76,12 +76,16 @@ def snapshot(frame):
     )
 
 
-def encode_demo():
-    encoder = DecisionEncoder(
+def make_demo_encoder():
+    return DecisionEncoder(
         ["demo"], channels=88, size=128, mpp=.5, cell=.5, capacity=3,
         device="cpu", threads=1, map_provider=straight_road,
         ego_box=dict(location=(0, 0, .75), extent=(2, 1, .75)),
     )
+
+
+def encode_demo():
+    encoder = make_demo_encoder()
     for frame in range(21):
         observation = encoder.encode(snapshot(frame))
     return observation["bev"][0].copy()
