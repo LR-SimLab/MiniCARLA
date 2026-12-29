@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# The published cache format pins this file's exact original bytes.
+python/carla_lite/atlas.py -text

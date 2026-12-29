@@ -1,0 +1,16 @@
+MiniCARLA
+Copyright 2026 LR-SimLab contributors
+
+The Apache License 2.0 covers original project contributions. Upstream
+software and data remain under their respective terms. This independent
+project is not affiliated with or endorsed by the CARLA team, Epic Games,
+NVIDIA or the Bench2Drive authors.
+
+CARLA interoperability and source references: see third_party/CARLA.txt.
+Public PhysX 3.4 reference notice: see third_party/PhysX-3.4.txt. This
+notice does not confer rights to any Unreal Engine distribution of PhysX.
+
+No Unreal Engine source, vendor SDKs, extracted code, binary dependencies,
+map assets, vehicle recordings, validation routes or trained weights are
+included. Obtain external dependencies from the corresponding publishers
+and comply with their terms before using optional integrations.
