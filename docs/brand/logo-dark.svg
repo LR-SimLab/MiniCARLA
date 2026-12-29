@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="144" viewBox="0 0 680 144" role="img" aria-label="MiniCARLA">
+<title>MiniCARLA</title>
+<g transform="translate(9 8)"><g><g transform="translate(2 0)">
+  <path d="M0 106 21 34C27 13 51 13 57 34L64 61 77 32C86 12 109 16 111 37L124 106H98L91 59 76 94C70 108 52 107 48 92L38 57 25 106Z" fill="#3c50ed"/>
+  <path d="M12 106 31 37Q38 18 46 38L59 84Q61 93 66 84L86 38Q95 18 99 38L110 105" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="10 7"/>
+  <g transform="translate(104 66) rotate(-10)">
+    <rect x="-10" y="-15" width="20" height="30" rx="5" fill="#ffbd20" stroke="#3136ae" stroke-width="2.6"/>
+    <path fill="#29296b" d="M-7-8Q0-10 7-8L5-2H-5ZM-5 6H5L7 10H-7Z"/>
+  </g>
+</g><g transform="translate(155 30)"><g fill="#F1F4FB" fill-rule="evenodd" transform="translate(8 0) skewX(-7)">
+  <path d="M0 66V0H16L34 34 52 0H68V66H54V23L39 52H29L14 23V66Z"/>
+  <path d="M78 18H92V66H78ZM159 18H173V66H159Z"/>
+  <path d="M102 66V18H116V24Q121 16.6 132 16.6C144 16.6 150 25 150 38V66H136V40C136 32 133 29 127 29C121 29 116 33 116 41V66Z"/>
+  <g fill="#98a7ff"><circle cx="85" cy="5" r="7.7"/><circle cx="166" cy="5" r="7.7"/></g>
+  <g fill="#98a7ff">
+  <path d="M246 12L235 21C231 15 226 12 218 12C206 12 198 21 198 33S206 54 218 54C225 54 231 51 236 45L246 54C239 63 230 67.5 217 67.5C197 67.5 183 53 183 33S197-1.5 218-1.5C231-1.5 240 3 246 12Z"/>
+  <path d="M246 66 274 0H289L317 66H301L295 51H268L262 66ZM273 39H290L281.5 17Z"/>
+  <path d="M322 66V0H351C367 0 377 8.5 377 22C377 32 372 39 363 42L380 66H362L347 44H337V66ZM337 31.5H350C358 31.5 362 28 362 22S358 12.5 350 12.5H337Z"/>
+  <path d="M386 66V0H401V53H433V66Z"/>
+  <path d="M436 66 464 0H479L507 66H491L485 51H458L452 66ZM463 39H480L471.5 17Z"/>
+  </g>
+</g></g></g></g>
+</svg>

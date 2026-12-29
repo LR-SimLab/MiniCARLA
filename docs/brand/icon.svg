@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="MiniCARLA">
+<title>MiniCARLA</title>
+<g transform="translate(8 8)"><g transform="translate(2 0)">
+  <path d="M0 106 21 34C27 13 51 13 57 34L64 61 77 32C86 12 109 16 111 37L124 106H98L91 59 76 94C70 108 52 107 48 92L38 57 25 106Z" fill="#3c50ed"/>
+  <path d="M12 106 31 37Q38 18 46 38L59 84Q61 93 66 84L86 38Q95 18 99 38L110 105" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="10 7"/>
+  <g transform="translate(104 66) rotate(-10)">
+    <rect x="-10" y="-15" width="20" height="30" rx="5" fill="#ffbd20" stroke="#3136ae" stroke-width="2.6"/>
+    <path fill="#29296b" d="M-7-8Q0-10 7-8L5-2H-5ZM-5 6H5L7 10H-7Z"/>
+  </g>
+</g></g>
+</svg>

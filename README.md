@@ -1,6 +1,11 @@
 <p align="center">
-  <img src="docs/overview.svg" width="100%" alt="MiniCARLA · A lead car approaches a red light and a pedestrian crossing. Detail of the synthetic bird's-eye view at frame 20.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo.svg" width="390" alt="MiniCARLA">
+  </picture>
 </p>
+
+<p align="center"><strong>Bird’s-eye views for driving decisions</strong></p>
 
 <p align="center">
   <a href="docs/README.zh-CN.md">中文说明</a> ·
@@ -10,20 +15,21 @@
   <a href="LICENSE">Apache 2.0</a>
 </p>
 
-**MiniCARLA** turns road geometry and simulator state into a bird’s-eye view (BEV) for driving decisions.
-Feed your planner the route, traffic lights and nearby actors without running camera perception on every tick.
+MiniCARLA turns road geometry and simulator state into a semantic bird’s-eye view (BEV).
+Your planner can observe the route, traffic lights and nearby actors without running camera perception at every step.
 
-> **v0.1.0 · Research preview**
->
-> You can build the encoder and run the offline example from this repository alone.
-> Full vehicle simulation needs a separate native runtime and prepared assets.
-> Downloading CARLA and Unreal Engine alone will not produce them.
+**v0.1.0** includes a standalone encoder and offline example. Closed-loop driving also needs
+[native modules and prepared assets](docs/external_inputs.md) beyond the CARLA and Unreal Engine downloads.
 
 ## Quick start
 
 The [example](examples/offline_bev.py) follows a lead car approaching a red light.
 A pedestrian crosses ahead. The 21 scripted snapshots span one second at 20 Hz.
-The illustration above shows a crop of the final observation.
+
+![Frame 20, from left to right — road layout, planned route and red light, actors and history, then the combined BEV.](docs/overview.svg)
+
+The four panels show the same crop at tick 20. The blue ego car follows the yellow vehicle.
+The pink pedestrian is crossing just beyond the red stop line.
 
 Use 64-bit Python 3.11+ with its development headers and a C++17 compiler.
 The CPU example needs no GPU, simulator, camera or policy weights.

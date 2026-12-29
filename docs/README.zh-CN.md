@@ -1,6 +1,11 @@
 <p align="center">
-  <img src="overview.svg" width="100%" alt="MiniCARLA 合成场景第 20 帧语义鸟瞰图局部，前车驶向红灯，一名行人正在横穿">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img src="brand/logo.svg" width="390" alt="MiniCARLA">
+  </picture>
 </p>
+
+<p align="center"><strong>面向驾驶决策的语义鸟瞰图</strong></p>
 
 <p align="center">
   <a href="../README.md">English</a> ·
@@ -13,15 +18,18 @@
 **MiniCARLA** 把道路几何、导航路线和逐帧车辆状态转成以自车为中心的语义鸟瞰图（BEV）。
 研究决策时，可以直接向规划器提供前车位置、行人轨迹和路权信息，省去每一步的相机渲染和感知推理。
 
-> **v0.1.0 研究预览版**
->
-> 下载后可以编译编码器、运行离线示例，也可以接入自己的地图和快照。
-> 完整闭环还需要原生仿真模块、车辆配置与路线资产。仅下载 UE 和 CARLA 无法一键重建。
+**v0.1.0** 支持独立构建编码器、运行离线示例和接入自己的数据。
+完整闭环除 UE 和 CARLA 外，还需要[原生模块和预处理资产](external_inputs.md)。
 
 ## 运行示例
 
 [合成场景](../examples/offline_bev.py)中，前车正在接近红灯，一名行人横穿道路。
-程序按 20 Hz 输入 21 帧脚本生成的状态，覆盖 1 秒历史。上图取自最后一帧。
+程序按 20 Hz 输入 21 帧脚本生成的状态，覆盖 1 秒历史。
+
+![第 20 帧的道路布局、路线和信号、交通参与者及历史、叠加后的语义鸟瞰图](overview.svg)
+
+四幅图取自第 20 帧的同一区域。蓝色自车跟在黄色前车后方，粉色行人正在红灯停止线前方横穿。
+
 示例使用 CPU，不需要显卡、策略权重或仿真服务。
 
 准备 64 位 Python 3.11 及以上版本、对应开发头文件和 C++17 编译器。从仓库根目录执行。
