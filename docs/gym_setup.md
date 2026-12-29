@@ -82,14 +82,38 @@ Two TM waypoint coordinates differed by at most 0.000016 m. Landmark rows differ
 
 ## Measurements
 
-The README uses existing MiniCARLA runs. Each step advances 0.05 simulated seconds. Per-world real-time factor equals `total steps/s × 0.05 ÷ number of worlds`. An original CARLA frame was captured without rendering, so there is no paired RGB image or timed CARLA baseline.
+All figures below use previously recorded runs. A step advances 0.05 simulated seconds. Total SPS is the number of simulated steps divided by elapsed wall time. The average real-time factor per world is `total SPS × 0.05 ÷ number of worlds`.
 
-| Comparison | Before | After | Wall time saved |
-| --- | ---: | ---: | ---: |
-| 44 routes, 55,602 actions, 1 world | 402.45 s | 373.03 s | 29.42 s |
-| 24 workers, 24 worlds, 5,760 steps | 2.420 s | 1.595 s | 0.825 s |
-| 24 workers, 96 worlds, 23,040 steps | 6.280 s | 4.566 s | 1.714 s |
+### Route 24721 on the same server
 
-The single-world run used two logical cores, five physics substeps, full 88-channel transfer and a rule-based driver. Including loading, resets and logging gives 118.57 steps/s. The two parallel comparisons used route 24721, seed 0, 21 warm-up steps, then three paired trials of 80 timed steps per world with fixed controls. Shared-server scheduling affects these short runs. Results describe the benchmark paths, not the example’s Python wrapper.
+Both backends ran the Town01 lead-vehicle braking scenario on the same RTX 4090 server, one world at a time. Each run used seed 0, the same rule-based driver, an independent `uint8[88, 128, 128]` BEV, speed and speed limit. The CARLA 0.9.15 server ran with two logical cores, NullRHI and no cameras. Both runs first braked at observation frame 60 and finished without contact. MiniCARLA ended at step 599. CARLA reported success after the scenario tree completed and the world advanced, at step 601.
+
+The original server kept consecutive result files for each backend. After ten fixed-action replays the collector immediately ran one independent closed loop. It saved `fixed-09.json` at the end of the last replay and `closed.json` at the end of the closed loop. The timestamps below come from those original files, before archiving.
+
+| Backend | Last replay result (UTC) | Closed-loop result (UTC) | Interval | Steps | Estimated SPS |
+| --- | --- | --- | ---: | ---: | ---: |
+| CARLA 0.9.15 | 07:41:03.394469 | 07:41:24.957872 | 21.563403 s | 601 | 27.87 |
+| MiniCARLA | 07:43:31.803214 | 07:43:35.227277 | 3.424063 s | 599 | 174.94 |
+
+The interval estimates the cost of a whole episode, including reset, decision logic, simulator calls, observation transfer, consistency checks and result writes. CARLA reloads the map during reset. The server was already running. File timestamps can include scheduling and filesystem delays. The estimated throughput ratio is `(599 / 3.424063) ÷ (601 / 21.563403) ≈ 6.28`. This is a single-route observation with one closed loop per backend. It cannot isolate physics latency or predict a speedup across the suite.
+
+### Route coverage and parallel throughput
+
+| Run | Steps | Time | Total SPS | Timing method |
+| --- | ---: | ---: | ---: | --- |
+| CARLA 0.9.15, 44 routes | 15,044 | ≈478.48 s | ≈31.44 | Sum of per-route state log write windows |
+| MiniCARLA, 44 routes | 55,602 | 373.03 s | 149.05 | Timed decision and simulation steps |
+| MiniCARLA, 24 workers, 24 worlds | 5,760 | 1.595 s | 3,610 | Timed asynchronous steps |
+| MiniCARLA, 24 workers, 96 worlds | 23,040 | 4.566 s | 5,046 | Timed asynchronous steps |
+
+- **CARLA across 44 routes.** For each original `frames.jsonl` file, subtract the first frame ID from the last and measure from file creation to its last write. Sum counts and durations separately. These captures include background traffic, PID control and state logging. They exclude server startup and town loading. The recorder did not build the 88-channel BEV online.
+- **MiniCARLA across 44 routes.** The single-world run used two logical cores, five physics substeps, full 88-channel transfer and a rule-based driver. Including loading, resets and logging gives 118.57 SPS. The CARLA and MiniCARLA runs used different hardware, controllers and termination points. Their aggregate rates do not establish a controlled speedup.
+- **Parallel MiniCARLA.** Both tests used route 24721, seed 0, 21 warm-up steps and three trials of 80 timed steps per world with fixed controls and all 88 channels. The shared server can affect these short measurements. The reported rates apply to the benchmark, with no policy training.
+
+### Original CARLA single-car timing
+
+A separate Town01 benchmark used one ego car, no background traffic, no image sensors and a 16-channel 128 × 128 BEV. After ten warm-up steps, the client measured three groups of 50 steps with a wall-clock timer, synchronizing CUDA after each step and excluding resets. Median rates were **365.53 SPS** with rendering disabled and **287.48 SPS** with offscreen rendering enabled. This earlier workload differs from the Bench2Drive traffic scenarios.
+
+### Observation shown in the README
 
 The [atlas](channels.svg) uses original CARLA 0.9.15 frame 42. Its `uint8[88,128,128]` payload has SHA-256 `633fb0d74b96f41a470695bfe2b7307123c661ec06d5db4a25c56e1ebe3e2de4`. The context map uses OpenDRIVE lane samples and static bounding boxes. The center is a color composite, and thumbnails use independent intensity scales. Dots denote zero-valued planes, not missing data.

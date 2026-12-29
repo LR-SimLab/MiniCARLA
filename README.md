@@ -5,165 +5,200 @@
   </picture>
 </p>
 
-<p align="center"><strong>Bird’s-eye views for driving decisions</strong></p>
+<p align="center"><strong>Driving decisions from semantic bird’s-eye views</strong></p>
 
 <p align="center">
   <a href="docs/README.zh-CN.md">中文说明</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#simulation-speed">Performance</a> ·
+  <a href="#how-to-use">How to use</a> ·
   <a href="#gymnasium">Gymnasium</a> ·
-  <a href="docs/bev_input.md#channel-order">88 channels</a> ·
-  <a href="docs/external_inputs.md">External inputs</a> ·
-  <a href="LICENSE">Apache 2.0</a>
+  <a href="#parallel-worlds">Parallel worlds</a> ·
+  <a href="#test-in-carla">Test in CARLA</a> ·
+  <a href="#performance">Performance</a>
 </p>
 
-MiniCARLA gives a driving policy a semantic bird’s-eye view (BEV) directly from map geometry and simulator state. The policy can react to the car ahead without rendering camera images or running a perception model.
+**MiniCARLA** turns road geometry, traffic signals and actor states into an ego-centred bird’s-eye view (BEV). Your controller reads the BEV and returns steering, throttle and brake commands. You can run headless PhysX worlds in parallel, then test the same controller in CARLA 0.9.15 without a camera or perception model.
 
-[![CARLA Town01 route 24721, original frame 42. The lead car's brake lights, ego vehicle and other traffic appear in an 88-channel BEV.](docs/overview.svg)](docs/channels.svg)
+[![CARLA Town01, route 24721, frame 42. Map, ego-centred BEV and all 88 channels.](docs/overview.svg)](docs/channels.svg)
 
-On **Bench2Drive route 24721**, the lead car’s brake lights come on in frame 42. The middle view combines the road, route, vehicles and recent motion from that CARLA frame. **42 of 88 channels** have nonzero pixels. The dots on the right mark empty planes. [Open the labeled 88-channel atlas](docs/channels.svg) · [Channel definitions](docs/bev_input.md#channel-order)
+**Bench2Drive route 24721, frame 42.** The lead car’s brake lights come on. Left to right, the original CARLA recording shows the 64 m observation window in Town01, the combined BEV and all 88 channels. This frame has 42 nonzero channels. Dots mark empty channels.
 
-## Simulation speed
+[View all 88 channels](docs/channels.svg) · [Channel names and IDs](docs/bev_input.md#channel-order) · [Runtime and assets](docs/gym_setup.md)
 
-| MiniCARLA workload | Before → after (total steps/s) | Throughput gain | Simulated seconds per real second, per world |
-| --- | ---: | ---: | ---: |
-| 1 world · 44 routes · C++ optimization | 138.16 → 149.05 | +7.89% | 6.91 → **7.45** |
-| 24 workers · 24 worlds · sync → async | 2,380 → 3,610 | +51.70% | 4.96 → **7.52** |
-| 24 workers · 96 worlds · sync → async | 3,669 → 5,046 | +37.54% | 1.91 → **2.63** |
+[**Estimated episode time on route 24721**](#performance) was **21.56 s in CARLA** and **3.42 s in MiniCARLA**. The estimate uses result file timestamps and includes resets, decisions and logging.
 
-The single-world run saved **29.42 seconds** over 55,602 steps. All runs used 88 channels and 50 ms simulation steps. The first row includes rule-based decisions. Parallel runs used fixed controls on route 24721. These are historical MiniCARLA measurements on a shared RTX 4090 server. The original CARLA capture has no matching wall-clock baseline. [Measurement details](docs/gym_setup.md#measurements)
+## How to use
 
-**Choose a starting point.** The CPU example below works from a clean checkout. With the official map files, [rebuild Town01 without a previous MiniCARLA installation](docs/gym_setup.md#map-extraction-without-minicarla). The [real Gymnasium world](docs/gym_setup.md) needs measured vehicle data, collision geometry and a compatible runtime. The setup tools are on `main`. The `v0.1.0` tag predates them.
+| Goal | Start here | What you need |
+| --- | --- | --- |
+| Export a BEV as PNG and NumPy | [Offline example](#quick-start) | CPU and C++ compiler. A scripted scene is included. |
+| Encode your own maps and snapshots | [`DecisionEncoder`](docs/bev_input.md) | A static map, ego bounding box and one snapshot per step |
+| Extract Town01 roads, traffic waypoints and two scenarios | [`--maps-only`](docs/gym_setup.md#map-extraction-without-minicarla) | CARLA map files and the Python 3.10 map client |
+| Check controller inputs and outputs | [`MiniCARLA-Replay-v0`](#gymnasium) | Offline example. Actions are logged and the trajectory is fixed. |
+| Drive a vehicle and detect the first collision | [`MiniCARLA-v0`](#physx-closed-loop) | Native libraries, measured vehicle data and route geometry |
+| Evaluate several worlds in parallel | [`make_decision`](#parallel-worlds) | Prepared MiniCARLA routes and CPU workers |
+| Test a controller in the original simulator | [`backend="carla"`](#test-in-carla) | Dedicated CARLA server, matching client and Bench2Drive inputs |
 
-## Quick start
+### Quick start
 
-The [example](examples/offline_bev.py) follows a lead car approaching a red light.
-A pedestrian crosses ahead. The 21 scripted snapshots span one second at 20 Hz.
+Use the `main` branch and run these commands from the repository root. The [offline example](examples/offline_bev.py) needs 64-bit Python 3.11+, Python development headers and a C++17 compiler. It runs without a GPU, UE, a CARLA server or model weights.
 
-Use 64-bit Python 3.11+ with its development headers and a C++17 compiler.
-The CPU example needs no GPU, simulator, camera or policy weights.
-
-**Linux** · Run from the repository root.
+**Linux**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-gym.txt
 python tools/decision_build_encoder.py
 export PYTHONPATH=python:tools
 python examples/offline_bev.py --png offline_bev.png --npy offline_bev.npy
 ```
 
 <details>
-<summary><b>Windows</b> · PowerShell with Visual Studio x64 build tools and Python 3.12</summary>
+<summary><b>Windows</b> · PowerShell / Visual Studio x64 / Python 3.12</summary>
 
 ```powershell
 py -3.12 -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
-& $py -m pip install -r requirements.txt
+& $py -m pip install -r requirements-gym.txt
 & $py tools/decision_build_encoder.py
 $env:PYTHONPATH = "python;tools"
 & $py examples/offline_bev.py --png offline_bev.png --npy offline_bev.npy
 ```
 
-Use `& $py` for subsequent Python commands in this shell.
+In this PowerShell session, use `& $py` in place of `python` below.
 
 </details>
 
-| Output | What to inspect |
+The example encodes 21 scripted frames over one second. Open `offline_bev.png` to inspect the scene or load `offline_bev.npy` with `np.load` to get the final `uint8[88, 128, 128]` observation. Forward is up and each pixel represents 0.5 m.
+
+### Choose the policy input
+
+The Gymnasium example always returns 88 channels. For a different input, use `DecisionEncoder` or `make_decision`.
+
+| Setting | Output |
 | --- | --- |
-| `offline_bev.png` | A composite of selected masks. The ego car is cyan, the lead car amber and the pedestrian pink. |
-| `offline_bev.npy` | All 88 planes as `uint8[88, 128, 128]`. Forward points up. Each pixel spans 0.5 m in this example. |
+| `channels=88` | Roads, navigation, right of way, signals, actors, velocities, headings and history |
+| `channels=["drivable", "route", "vehicle", "pedestrian"]` | Four channels in the requested order. For 22 channels, pass [a list of 22 names or IDs](docs/bev_input.md#select-channels). Integer presets are 16, 48 and 88. |
+| `size=0` | Skip rasterization and read vectors such as `obs["ego"]`, `obs["route"]` and `obs["actors"]`. |
 
 ## Gymnasium
 
-After [Quick start](#quick-start), run this from the repository root in the same environment.
-
-```bash
-python -m pip install "gymnasium>=1,<2"
-python -m examples.gym_bev
-```
-
-The [example](examples/gym_bev.py) reads a single `uint8[88, 128, 128]` BEV and requests braking
-when a red stop line overlaps the route. Actions are `[steer, throttle, brake]` with ranges
-`[-1, 1]`, `[0, 1]` and `[0, 1]`. The adapter leaves reward at `0.0` for you to define.
+After the quick start, run `python -m examples.gym_bev` for a 20-step replay. The [example](examples/gym_bev.py) registers both environments. Replace the `controller` function below with your own policy. The sample rule only reacts to red lights on the route.
 
 ```python
 import gymnasium as gym
 import numpy as np
-import examples.gym_bev  # Registers both environments
+import examples.gym_bev
 from carla_lite.decision import CHANNELS
 
-red = CHANNELS.index("route_red")
+def controller(bev):
+    stop = bev[CHANNELS.index("route_red")].any()
+    return np.array([0, 0, 1] if stop else [0, 0.25, 0], dtype=np.float32)
+
 with gym.make("MiniCARLA-Replay-v0") as env:
-    obs, info = env.reset(seed=0)
+    bev, info = env.reset(seed=0)
     while True:
-        action = [0, 0, 1] if obs[red].any() else [0, 0.25, 0]
-        obs, reward, terminated, truncated, info = env.step(np.array(action, np.float32))
+        bev, reward, terminated, truncated, info = env.step(controller(bev))
         if terminated or truncated:
-            print(info["frame"], obs.shape, terminated, truncated)
+            print(info["frame"], bev.shape, terminated, truncated)
             break
 ```
 
-- **Replay** prints `20 (88, 128, 128) False True`. Actions are recorded in `info["requested_action"]`. They cannot change the scripted trajectory. The clip ends after 20 steps.
-- **Closed loop** requires the [native runtime and route assets](docs/gym_setup.md). Run `python -m examples.gym_bev --route 24721` or replace the call above with `gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20)`. PhysX advances the vehicle and `info["control"]` reports the applied action. A collision or route completion terminates the episode. A time limit truncates it.
+The replay prints `20 (88, 128, 128) False True`. It records your action in `info["requested_action"]` and advances to the next scripted frame.
 
-## Ask a question of the map
+| Gymnasium interface | Format |
+| --- | --- |
+| Observation | `uint8[88, 128, 128]` for one vehicle |
+| Action | `float32[3]` · steering `[-1, 1]` · throttle `[0, 1]` · brake `[0, 1]` |
+| Reward | The example returns `0.0`. Define a task reward in your own wrapper. |
 
-**Does a red stop line overlap the planned route?** Request `route_red` with four other planes.
-Run this from the same directory and environment. The output keeps your requested order.
+### PhysX closed loop
 
-```python
-from carla_lite.decision import DecisionEncoder
-from examples.offline_bev import snapshot, straight_road
+First [prepare the runtime and route 24721](docs/gym_setup.md). The current setup needs measured vehicle profiles, a world snapshot, collision geometry and matching native libraries in addition to the UE and CARLA downloads. With those inputs in place, run the 20-step example.
 
-encoder = DecisionEncoder(
-    ["demo"], capacity=3, size=128, cell=0.5,
-    channels=["route", "vehicle", "pedestrian", "route_red", "ego_1000ms"],
-    map_provider=straight_road,
-    ego_box={"location": (0, 0, 0.75), "extent": (2, 1, 0.75)},
-)
-for tick in range(21):
-    obs = encoder.encode(snapshot(tick))
-
-bev = obs["bev"].copy()
-assert bev.shape == (1, 5, 128, 128)
-assert bev[0, 3].any()
+```bash
+python -m examples.gym_bev --route 24721
 ```
 
-The result describes the current scene. Your planner decides when to brake.
-Use `channels=88` for the full layout or pass a list of names or IDs.
-See the [22-channel example](docs/bev_input.md#select-channels) and [snapshot contract](docs/bev_input.md).
-Copy arrays you need to keep because the encoder reuses its buffers.
+To run your own controller, keep the loop above and replace its `with` line with `with gym.make("MiniCARLA-v0", route_id="24721", max_episode_steps=20) as env:`. PhysX applies the action and updates the next observation. Read `info["control"]` for the applied command and `info["collision"]` for contact. First collision or route completion terminates the episode. A time limit truncates it.
 
-## Where the world comes from
+## Parallel worlds
 
-| Entry point | Who advances time? | Requirements |
-| --- | --- | --- |
-| [Offline encoder](python/carla_lite/decision.py) | Your code supplies each frame. | Built `_decision` extension and synthetic or user-supplied map and snapshots. |
-| [CARLA frame reader](python/carla_lite/decision_live_snapshot.py) | An existing CARLA client owns the clock. | A live world, hero actor, completed snapshot and actor and signal mappings. |
-| [CARLA decision bridge](python/carla_lite/decision_live.py) | A dedicated CARLA 0.9.15 server runs the scenario. | Matching Python client, Bench2Drive sources, route plan and prepared map and fleet inputs. |
-| [Mini environment](examples/mini_decision.py) | Workers advance local physics worlds. | A separate PhysX, traffic and road runtime plus vehicle, collision and route assets. |
+Use the native interface to run two independent copies of the same prepared route with different seeds. Each row is one world. Send an `[N, 3]` action array and reset only the finished rows.
 
-[Build scope and dependencies →](docs/external_inputs.md)
+```python
+import numpy as np
+from carla_lite import make_decision
 
-## Validation
+with make_decision(["24721", "24721"], backend="mini", workers=2,
+                   seeds=[0, 1], channels=88, size=128) as sim:
+    obs = sim.reset()
+    print(obs["bev"].shape)  # (2, 88, 128, 128)
+    for _ in range(20):
+        actions = np.array([[0, 0.25, 0], [0, 0.40, 0]], dtype=np.float32)
+        obs, done, info = sim.step(actions)
+        if done.any():
+            print(info["frame"], info["collision"])
+            obs = sim.reset(mask=done)
+```
 
-Run `python -m pytest -q` after building the extension. GPU checks are opt-in.
-The [channel tests](tests/test_decision_channels.py) compare ordered subsets with the corresponding full observation.
-The [offline tests](tests/test_offline_bev.py) also exercise history, resets and invalid map inputs.
+Replace the fixed actions with your policy’s batch output. Copy any observations you need to keep because the native encoder reuses buffers. For asynchronous execution, [`sim.asynchronous()`](python/carla_lite/decision_async.py) delivers completed worker batches through `recv()`. `packet.rows` identifies the worlds to send actions to with `submit()`.
+
+## Test in CARLA
+
+The native interface accepts `backend="mini"` and `backend="carla"`. The [CARLA bridge](python/carla_lite/decision_live.py) reloads the world and owns the synchronous clock. Use a dedicated CARLA 0.9.15 server with a matching Python client, Bench2Drive sources, `logs/b2d-stock/plan.json` and the route and fleet assets. Set `CARLA_LIVE_PYTHON` to the client interpreter if it differs from the one running your policy.
+
+Reuse `controller` from the Gymnasium example. The bridge supports one world per server, one worker and seed 0.
+
+```python
+from carla_lite import make_decision
+
+with make_decision(["24721"], backend="carla", channels=88, size=128,
+                   host="127.0.0.1", port=2000, tm_port=8000) as sim:
+    obs = sim.reset()
+    while True:
+        action = controller(obs["bev"][0])
+        obs, done, info = sim.step(action[None, :])
+        if done[0]:
+            print(info["frame"][0], sim.details()[0]["reason"])
+            break
+```
+
+If your existing CARLA client already advances the world, use the [snapshot reader](python/carla_lite/decision_live_snapshot.py) to collect completed frames without issuing another tick.
+
+## Performance
+
+### CARLA 0.9.15 vs MiniCARLA on route 24721
+
+On **Bench2Drive 24721**, both simulators ran the same `RasterDriver` controller on the same RTX 4090 server. Each used its own 88 × 128 × 128 observations, speed and speed limit. Both first braked at frame 60 and finished without a collision.
+
+| Simulator | Steps | Estimated wall time | Estimated steps/s | Real-time factor |
+| --- | ---: | ---: | ---: | ---: |
+| CARLA 0.9.15 | 601 | 21.56 s | 27.87 | 1.39× |
+| MiniCARLA | 599 | 3.42 s | 174.94 | 8.75× |
+
+For this run, MiniCARLA took about **18.14 s less** and processed **6.28× as many steps per second**. These estimates use the timestamps of consecutive result files, including reset, decision logic and logging. Each backend ran once. CARLA reloaded the town on reset. The two backends reported completion two steps apart.
+
+### Route coverage and parallel throughput
+
+| Workload | Total steps/s (SPS) | Simulated seconds per real second per world |
+| --- | ---: | ---: |
+| CARLA 0.9.15 · 44 routes · PID and state capture | ≈31.44 | ≈1.57 |
+| MiniCARLA · 44 routes · 1 world · BEV driver | 149.05 | 7.45 |
+| MiniCARLA · 24 workers · 24 worlds · asynchronous | 3,610 | 7.52 |
+| MiniCARLA · 24 workers · 96 worlds · asynchronous | 5,046 | 2.63 |
+
+The 44-route CARLA figure comes from state log timestamps, with no online BEV encoding. The MiniCARLA figure uses timed steps with 88-channel BEV. Hardware, drivers and step counts differed, so these rows describe separate workloads. Parallel runs used fixed actions on 24721. Each step advances 50 ms of simulation. [Timing details and the original single-car benchmark](docs/gym_setup.md#measurements)
 
 <details>
-<summary>GPU checks and original route assets</summary>
+<summary>Validation and dependencies</summary>
 
-Set `CARLA_LITE_TEST_CUDA=1` for PyTorch tensors or `CARLA_LITE_TEST_HOST_CUDA=1`
-for CUDA-to-NumPy. Both need compatible NVIDIA drivers and NVRTC.
-Three additional tests use separately prepared route 24721 data.
-They compare encoders on a real map. They do not drive a vehicle or measure collision agreement.
+After building the encoder, install `pytest` and run `python -m pytest -q`. The [channel checks](tests/test_decision_channels.py) compare subsets to the full tensor. [Offline checks](tests/test_offline_bev.py) cover history, resets and invalid inputs. CUDA and real-map checks require additional dependencies.
+
+Use `CARLA_LITE_TEST_CUDA=1` for PyTorch tensors or `CARLA_LITE_TEST_HOST_CUDA=1` for NumPy output from CUDA. Both need compatible drivers and NVRTC. Route 24721 checks need [local assets](docs/external_inputs.md). The setup tools are on `main` and were added after `v0.1.0`.
 
 </details>
 
 ---
 
-Original contributions are covered by [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for third-party terms.
-MiniCARLA is an independent research project.
+MiniCARLA is an independent research project. [Apache 2.0](LICENSE) covers original contributions. See [NOTICE](NOTICE) for third-party terms.
